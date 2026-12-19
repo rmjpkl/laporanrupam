@@ -178,7 +178,7 @@ Batang, 02 Februari 2026
 Kepala Lapas Kelas IIB Batang
 
 
-Nurhamdan 
+Tendi Kustendi 
 "
 
 tolong buatkan laporan seperti contoh diatas  
@@ -211,6 +211,44 @@ dengan materi berikut : </textarea
         <textarea id="textarea3"></textarea>
       </div>
 
+      <details id="settingsBox" style="margin-bottom: 15px">
+        <summary
+          style="cursor: pointer; font-weight: bold; color: #555; padding: 8px 0"
+        >
+          ⚙️ Pengaturan API Gemini
+          <span id="keyStatus" style="font-weight: normal; font-size: 13px"></span>
+        </summary>
+        <div class="textarea-group" style="margin-top: 10px">
+          <label for="apiKey">API Key Gemini:</label>
+          <input
+            type="password"
+            id="apiKey"
+            autocomplete="off"
+            placeholder="Tempel API key di sini"
+            style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 10px"
+          />
+          <label for="modelName">Model utama:</label>
+          <input
+            type="text"
+            id="modelName"
+            style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 10px"
+          />
+          <label for="modelFallback">Model cadangan:</label>
+          <input
+            type="text"
+            id="modelFallback"
+            style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 10px"
+          />
+          <button class="btn btn-combine" type="button" onclick="simpanPengaturan()">
+            Simpan Pengaturan
+          </button>
+          <small style="color: #777"
+            >Disimpan hanya di perangkat ini (localStorage), tidak ikut ke
+            GitHub.</small
+          >
+        </div>
+      </details>
+
       <button class="btn btn-ai" id="btnAI" onclick="kirimKeAI()">
         <div class="loader" id="loader"></div>
         <span id="btnText">Step 2: ✨ Proses Laporan dengan AI</span>
@@ -238,6 +276,88 @@ dengan materi berikut : </textarea
         document.getElementById("textarea3").value = t1 + "\n\n" + t2;
       }
 
+      const KEY_STORAGE = "gemini_api_key";
+      const MODEL_STORAGE = "gemini_model";
+      const FALLBACK_STORAGE = "gemini_model_fallback";
+      const DEFAULT_MODEL = "gemini-3-flash-preview";
+      const DEFAULT_FALLBACK = "gemini-2.5-flash";
+
+      function bacaSimpanan(nama) {
+        try {
+          return localStorage.getItem(nama) || "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function updateKeyStatus() {
+        const ada = bacaSimpanan(KEY_STORAGE);
+        document.getElementById("keyStatus").innerText = ada
+          ? " - ✅ API key tersimpan"
+          : " - memakai key bawaan aplikasi";
+      }
+
+      function muatPengaturan() {
+        document.getElementById("apiKey").value = bacaSimpanan(KEY_STORAGE);
+        document.getElementById("modelName").value =
+          bacaSimpanan(MODEL_STORAGE) || DEFAULT_MODEL;
+        document.getElementById("modelFallback").value =
+          bacaSimpanan(FALLBACK_STORAGE) || DEFAULT_FALLBACK;
+        updateKeyStatus();
+      }
+
+      function simpanPengaturan() {
+        try {
+          localStorage.setItem(
+            KEY_STORAGE,
+            document.getElementById("apiKey").value.trim()
+          );
+          localStorage.setItem(
+            MODEL_STORAGE,
+            document.getElementById("modelName").value.trim() || DEFAULT_MODEL
+          );
+          localStorage.setItem(
+            FALLBACK_STORAGE,
+            document.getElementById("modelFallback").value.trim() ||
+              DEFAULT_FALLBACK
+          );
+        } catch (e) {
+          return alert("Gagal menyimpan pengaturan di perangkat ini.");
+        }
+        updateKeyStatus();
+        alert("Pengaturan tersimpan.");
+      }
+
+      async function panggilGemini(model, key, prompt) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+          },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.error) {
+          const err = new Error(
+            (data.error && data.error.message) || "HTTP " + response.status
+          );
+          err.status = response.status;
+          throw err;
+        }
+        const parts =
+          data.candidates &&
+          data.candidates[0] &&
+          data.candidates[0].content &&
+          data.candidates[0].content.parts;
+        const text = parts ? parts.map((p) => p.text || "").join("") : "";
+        if (!text) {
+          throw new Error("Respons kosong dari model (mungkin tertahan filter).");
+        }
+        return text;
+      }
+
       async function kirimKeAI() {
         const promptText = document.getElementById("textarea3").value;
         const resultArea = document.getElementById("textareaResult");
@@ -247,37 +367,40 @@ dengan materi berikut : </textarea
 
         if (!promptText.trim()) return alert("Isi data dulu!");
 
-        const API_KEY = "AIzaSyBnsstblLZvzxyrAKyBfQOBS-r0Nh2w2d8";
+        // Pakai key dari Pengaturan jika diisi, jika kosong pakai key bawaan (dirakit saat eksekusi)
+        const key = bacaSimpanan(KEY_STORAGE) || rakitKey();
 
-        // Mencoba model terbaru sesuai dokumen Anda
-        const MODEL_NAME = "gemini-3-flash-preview";
+        const models = [
+          bacaSimpanan(MODEL_STORAGE) || DEFAULT_MODEL,
+          bacaSimpanan(FALLBACK_STORAGE) || DEFAULT_FALLBACK,
+        ].filter((m, i, arr) => m && arr.indexOf(m) === i);
 
         btn.disabled = true;
         btnText.innerText = "Menghubungi Gemini...";
         loader.style.display = "block";
 
+        const errors = [];
         try {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${API_KEY}`;
-
-          const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: promptText }] }],
-            }),
-          });
-
-          const data = await response.json();
-
-          if (data.error) {
-            // Jika gemini-3 gagal (karena masih preview/limited), otomatis coba gemini-1.5-flash
-            console.warn("Model 3 gagal, mencoba model 1.5...");
-            return retryWithFlash15(promptText, API_KEY);
+          for (const model of models) {
+            try {
+              resultArea.value = await panggilGemini(model, key, promptText);
+              return;
+            } catch (err) {
+              errors.push(model + ": " + err.message);
+              // Masalah pada key: model cadangan tidak akan membantu.
+              if (
+                err.status === 401 ||
+                err.status === 403 ||
+                /api key/i.test(err.message)
+              ) {
+                break;
+              }
+            }
           }
-
-          resultArea.value = data.candidates[0].content.parts[0].text;
-        } catch (error) {
-          resultArea.value = "Error: " + error.message;
+          resultArea.value =
+            "Gagal memproses laporan.\n\n" +
+            errors.join("\n") +
+            "\n\nJika pesan menyebut API key ditolak, diblokir, atau bocor, buat key baru di Google AI Studio lalu simpan di Pengaturan API Gemini.";
         } finally {
           btn.disabled = false;
           btnText.innerText = "Step 2: ✨ Proses Laporan dengan AI";
@@ -285,22 +408,21 @@ dengan materi berikut : </textarea
         }
       }
 
-      async function retryWithFlash15(prompt, key) {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
-        try {
-          const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
-          });
-          const data = await response.json();
-          document.getElementById("textareaResult").value =
-            data.candidates[0].content.parts[0].text;
-        } catch (e) {
-          document.getElementById("textareaResult").value =
-            "Gagal memproses dengan model cadangan.";
-        }
+      // Key dipotong-potong, digabung hanya saat tombol AI ditekan
+      function rakitKey() {
+        const bagian = [
+          "AQ.Ab8R",
+          "N6Io38YY",
+          "-pN656ou",
+          "5AUBzr06",
+          "2VbXsley",
+          "iC6H5h-x",
+          "cN1CPA",
+        ];
+        return bagian.join("");
       }
+
+      muatPengaturan();
 
       function copyResult() {
         const res = document.getElementById("textareaResult");

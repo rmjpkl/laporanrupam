@@ -3,6 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E-LAPOR - Lapas Kelas IIB Batang</title>
+
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json" />
+    <meta name="theme-color" content="#121212" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="E-LAPOR" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
+
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
@@ -99,6 +114,10 @@
         background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
         color: white;
       }
+      .bg-jadwal {
+        background: linear-gradient(135deg, #00b4db 0%, #0083b0 100%);
+        color: white;
+      }
 
       .menu-item:active {
         transform: scale(0.92);
@@ -127,10 +146,6 @@
       <h4>Lapas Kelas IIB Batang</h4>
 
       <div class="menu-container">
-        <!-- <a href="generateLaporan" class="menu-item bg-summary">
-          <i class="fa fa-file-alt"></i>
-          <span>Summary</span>
-        </a> -->
         <a href="shiftPagi/menuShiftPagi.html" class="menu-item bg-pagi">
           <i class="fa fa-cloud-sun"></i>
           <span>Pagi</span>
@@ -142,6 +157,14 @@
         <a href="shiftMalam/menuShiftMalam.html" class="menu-item bg-malam">
           <i class="fa fa-moon"></i>
           <span>Malam</span>
+        </a>
+        <a href="generateLaporan/index.html" class="menu-item bg-summary">
+          <i class="fa fa-file-alt"></i>
+          <span>Generate Laporan</span>
+        </a>
+        <a href="jadwal/index.html" class="menu-item bg-jadwal">
+          <i class="fa fa-calendar-alt"></i>
+          <span>Jadwal</span>
         </a>
         <a
           href="pencarianKamar/pencarianKamar.html"
@@ -175,5 +198,14 @@
     <script src="https://code.jquery.com/jquery-3.3.1.slim.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker
+            .register("sw.js")
+            .catch((err) => console.error("Service worker gagal:", err));
+        });
+      }
+    </script>
   </body>
 </html>
