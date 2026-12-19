@@ -1,0 +1,786 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jadwal Rupam Dua</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --navy: #0a0f1e;
+        --navy-mid: #111827;
+        --navy-card: #161f33;
+        --navy-border: #1e2d4a;
+        --accent: #3b82f6;
+        --accent-glow: rgba(59, 130, 246, 0.25);
+        --gold: #f59e0b;
+        --green: #10b981;
+        --red: #ef4444;
+        --purple: #8b5cf6;
+        --text: #e2e8f0;
+        --text-muted: #64748b;
+        --text-dim: #94a3b8;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--navy);
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+        overflow-x: hidden;
+      }
+
+      /* Background grid */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background-image:
+          linear-gradient(rgba(59, 130, 246, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(59, 130, 246, 0.04) 1px, transparent 1px);
+        background-size: 40px 40px;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* Glow orb */
+      body::after {
+        content: "";
+        position: fixed;
+        top: -20%;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 600px;
+        height: 600px;
+        background: radial-gradient(
+          circle,
+          rgba(59, 130, 246, 0.12) 0%,
+          transparent 70%
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .container {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: 520px;
+      }
+
+      /* Header */
+      .header {
+        text-align: center;
+        margin-bottom: 2.5rem;
+      }
+
+      .badge {
+        display: inline-block;
+        background: rgba(59, 130, 246, 0.15);
+        border: 1px solid rgba(59, 130, 246, 0.3);
+        color: var(--accent);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        padding: 0.3rem 0.9rem;
+        border-radius: 100px;
+        margin-bottom: 1rem;
+      }
+
+      h1 {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: clamp(3rem, 8vw, 5rem);
+        letter-spacing: 0.05em;
+        line-height: 1;
+        background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.5rem;
+      }
+
+      .subtitle {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        font-weight: 300;
+      }
+
+      /* Card */
+      .card {
+        background: var(--navy-card);
+        border: 1px solid var(--navy-border);
+        border-radius: 20px;
+        padding: 2rem;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(59, 130, 246, 0.5),
+          transparent
+        );
+      }
+
+      /* Input section */
+      .input-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.6rem;
+        display: block;
+      }
+
+      .input-wrapper {
+        position: relative;
+      }
+
+      .input-wrapper svg {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--accent);
+        width: 18px;
+        height: 18px;
+        pointer-events: none;
+      }
+
+      input[type="date"] {
+        width: 100%;
+        background: var(--navy-mid);
+        border: 1px solid var(--navy-border);
+        border-radius: 12px;
+        padding: 0.9rem 1rem 0.9rem 2.8rem;
+        color: var(--text);
+        font-family: "DM Sans", sans-serif;
+        font-size: 1rem;
+        font-weight: 500;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+
+      input[type="date"]:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-glow);
+      }
+
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(0.5) sepia(1) saturate(5) hue-rotate(200deg);
+        cursor: pointer;
+        opacity: 0.7;
+      }
+
+      /* Result area */
+      .result-area {
+        margin-top: 1.5rem;
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        gap: 1rem;
+      }
+
+      .placeholder {
+        text-align: center;
+        color: var(--text-muted);
+      }
+
+      .placeholder-icon {
+        font-size: 2.5rem;
+        margin-bottom: 0.5rem;
+        opacity: 0.4;
+      }
+
+      .placeholder p {
+        font-size: 0.85rem;
+      }
+
+      /* Result card */
+      .result-card {
+        width: 100%;
+        border-radius: 14px;
+        padding: 1.4rem 1.5rem;
+        display: none;
+        animation: fadeSlideUp 0.35s ease forwards;
+      }
+
+      .result-card.show {
+        display: block;
+      }
+
+      @keyframes fadeSlideUp {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* Shift themes */
+      .shift-siang {
+        background: linear-gradient(
+          135deg,
+          rgba(245, 158, 11, 0.12),
+          rgba(245, 158, 11, 0.04)
+        );
+        border: 1px solid rgba(245, 158, 11, 0.3);
+      }
+      .shift-pagi-malam {
+        background: linear-gradient(
+          135deg,
+          rgba(139, 92, 246, 0.12),
+          rgba(59, 130, 246, 0.04)
+        );
+        border: 1px solid rgba(139, 92, 246, 0.3);
+      }
+      .shift-lepas {
+        background: linear-gradient(
+          135deg,
+          rgba(16, 185, 129, 0.12),
+          rgba(16, 185, 129, 0.04)
+        );
+        border: 1px solid rgba(16, 185, 129, 0.3);
+      }
+      .shift-libur {
+        background: linear-gradient(
+          135deg,
+          rgba(239, 68, 68, 0.12),
+          rgba(239, 68, 68, 0.04)
+        );
+        border: 1px solid rgba(239, 68, 68, 0.3);
+      }
+
+      .result-date {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+      }
+
+      .result-day {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--text-dim);
+        margin-bottom: 0.3rem;
+      }
+
+      .result-shift {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 2.4rem;
+        letter-spacing: 0.05em;
+        line-height: 1;
+        margin-bottom: 0.8rem;
+      }
+
+      .shift-siang .result-shift {
+        color: var(--gold);
+      }
+      .shift-pagi-malam .result-shift {
+        color: #a78bfa;
+      }
+      .shift-lepas .result-shift {
+        color: var(--green);
+      }
+      .shift-libur .result-shift {
+        color: var(--red);
+      }
+
+      .shift-tags {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+
+      .tag {
+        font-size: 0.75rem;
+        font-weight: 600;
+        padding: 0.25rem 0.7rem;
+        border-radius: 100px;
+      }
+
+      .shift-siang .tag {
+        background: rgba(245, 158, 11, 0.2);
+        color: var(--gold);
+      }
+      .shift-pagi-malam .tag:first-child {
+        background: rgba(139, 92, 246, 0.2);
+        color: #a78bfa;
+      }
+      .shift-pagi-malam .tag:last-child {
+        background: rgba(59, 130, 246, 0.2);
+        color: var(--accent);
+      }
+      .shift-lepas .tag {
+        background: rgba(16, 185, 129, 0.2);
+        color: var(--green);
+      }
+      .shift-libur .tag {
+        background: rgba(239, 68, 68, 0.2);
+        color: var(--red);
+      }
+
+      /* Divider */
+      .divider {
+        height: 1px;
+        background: var(--navy-border);
+        margin: 1.5rem 0;
+      }
+
+      /* Cycle indicator */
+      .cycle-row {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 1.5rem;
+      }
+
+      .cycle-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .cycle-dots {
+        display: flex;
+        gap: 0.3rem;
+        flex: 1;
+      }
+
+      .cycle-dot {
+        flex: 1;
+        height: 5px;
+        border-radius: 100px;
+        background: var(--navy-border);
+        transition: background 0.3s;
+      }
+
+      .cycle-dot.active-siang {
+        background: var(--gold);
+      }
+      .cycle-dot.active-pagi-malam {
+        background: #a78bfa;
+      }
+      .cycle-dot.active-lepas {
+        background: var(--green);
+      }
+      .cycle-dot.active-libur {
+        background: var(--red);
+      }
+
+      .cycle-step {
+        font-size: 0.7rem;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      /* Next days preview */
+      .next-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+        margin-bottom: 0.7rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .next-label::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--navy-border);
+      }
+
+      .next-days {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+      }
+
+      .next-item {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 0.6rem 0.9rem;
+        border-radius: 10px;
+        border: 1px solid transparent;
+        animation: fadeSlideUp 0.3s ease forwards;
+        opacity: 0;
+      }
+
+      .next-item:nth-child(1) {
+        animation-delay: 0.05s;
+      }
+      .next-item:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+      .next-item:nth-child(3) {
+        animation-delay: 0.15s;
+      }
+
+      /* prev items slide down */
+      .prev-item {
+        animation: fadeSlideDown 0.3s ease forwards;
+        opacity: 0;
+      }
+      @keyframes fadeSlideDown {
+        from {
+          opacity: 0;
+          transform: translateY(-8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .prev-item:nth-child(1) {
+        animation-delay: 0.05s;
+      }
+      .prev-item:nth-child(2) {
+        animation-delay: 0.1s;
+      }
+      .prev-item:nth-child(3) {
+        animation-delay: 0.15s;
+      }
+
+      /* past days look dimmer */
+      .prev-item {
+        opacity: 0;
+        filter: saturate(0.5) brightness(0.8);
+      }
+
+      .next-item.shift-siang {
+        background: rgba(245, 158, 11, 0.06);
+        border-color: rgba(245, 158, 11, 0.15);
+      }
+      .next-item.shift-pagi-malam {
+        background: rgba(139, 92, 246, 0.06);
+        border-color: rgba(139, 92, 246, 0.15);
+      }
+      .next-item.shift-lepas {
+        background: rgba(16, 185, 129, 0.06);
+        border-color: rgba(16, 185, 129, 0.15);
+      }
+      .next-item.shift-libur {
+        background: rgba(239, 68, 68, 0.06);
+        border-color: rgba(239, 68, 68, 0.15);
+      }
+
+      .next-date-col {
+        min-width: 90px;
+      }
+
+      .next-date {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-dim);
+      }
+
+      .next-hari {
+        font-size: 0.68rem;
+        color: var(--text-muted);
+      }
+
+      .next-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .shift-siang .next-dot {
+        background: var(--gold);
+      }
+      .shift-pagi-malam .next-dot {
+        background: #a78bfa;
+      }
+      .shift-lepas .next-dot {
+        background: var(--green);
+      }
+      .shift-libur .next-dot {
+        background: var(--red);
+      }
+
+      .next-shift-name {
+        font-size: 0.82rem;
+        font-weight: 600;
+        flex: 1;
+      }
+      .shift-siang .next-shift-name {
+        color: var(--gold);
+      }
+      .shift-pagi-malam .next-shift-name {
+        color: #a78bfa;
+      }
+      .shift-lepas .next-shift-name {
+        color: var(--green);
+      }
+      .shift-libur .next-shift-name {
+        color: var(--red);
+      }
+
+      .next-icon {
+        font-size: 1rem;
+        opacity: 0.7;
+      }
+
+      /* Footer */
+      .footer {
+        text-align: center;
+        margin-top: 1.8rem;
+        color: var(--text-muted);
+        font-size: 0.75rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="badge">Sistem Jadwal</div>
+        <h1>Rupam Dua</h1>
+        <p class="subtitle">Cek jadwal piket berdasarkan tanggal</p>
+      </div>
+
+      <div class="card">
+        <label class="input-label" for="tgl">Pilih Tanggal</label>
+        <div class="input-wrapper">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <input type="date" id="tgl" onchange="cekJadwal()" />
+        </div>
+
+        <div class="result-area" id="resultArea">
+          <div class="placeholder">
+            <div class="placeholder-icon">📅</div>
+            <p>Pilih tanggal untuk melihat jadwal</p>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="cycle-row">
+          <span class="cycle-label">Siklus</span>
+          <div class="cycle-dots" id="cycleDots">
+            <div class="cycle-dot" id="dot0" title="Siang"></div>
+            <div class="cycle-dot" id="dot1" title="Pagi & Malam"></div>
+            <div class="cycle-dot" id="dot2" title="Lepas Piket"></div>
+            <div class="cycle-dot" id="dot3" title="Libur"></div>
+          </div>
+          <span class="cycle-step" id="cycleStep">—</span>
+        </div>
+      </div>
+
+      <div class="footer">
+        Pola berulang setiap 4 hari &bull; Referensi: 13 Mei 2026 = Siang
+      </div>
+    </div>
+
+    <script>
+      // Anchor: 13 Mei 2026 = step 0 (Siang)
+      const ANCHOR = new Date(2026, 4, 13); // bulan 0-indexed
+
+      const STEPS = [
+        {
+          label: "Siang",
+          tags: ["Siang"],
+          cls: "shift-siang",
+          dotCls: "active-siang",
+          icon: "☀️",
+        },
+        {
+          label: "Pagi & Malam",
+          tags: ["Pagi", "Malam"],
+          cls: "shift-pagi-malam",
+          dotCls: "active-pagi-malam",
+          icon: "🌅🌙",
+        },
+        {
+          label: "Lepas Piket",
+          tags: ["Lepas Piket"],
+          cls: "shift-lepas",
+          dotCls: "active-lepas",
+          icon: "✅",
+        },
+        {
+          label: "Libur",
+          tags: ["Libur"],
+          cls: "shift-libur",
+          dotCls: "active-libur",
+          icon: "🏠",
+        },
+      ];
+
+      const HARI = [
+        "Minggu",
+        "Senin",
+        "Selasa",
+        "Rabu",
+        "Kamis",
+        "Jumat",
+        "Sabtu",
+      ];
+      const BULAN = [
+        "Januari",
+        "Februari",
+        "Maret",
+        "April",
+        "Mei",
+        "Juni",
+        "Juli",
+        "Agustus",
+        "September",
+        "Oktober",
+        "November",
+        "Desember",
+      ];
+
+      function getStep(tgl) {
+        const selisih = Math.round((tgl - ANCHOR) / (1000 * 60 * 60 * 24));
+        return ((selisih % 4) + 4) % 4;
+      }
+
+      function formatTgl(tgl) {
+        return `${tgl.getDate()} ${BULAN[tgl.getMonth()]} ${tgl.getFullYear()}`;
+      }
+
+      function cekJadwal() {
+        const val = document.getElementById("tgl").value;
+        if (!val) return;
+
+        const [y, m, d] = val.split("-").map(Number);
+        const tgl = new Date(y, m - 1, d);
+
+        const step = getStep(tgl);
+        const info = STEPS[step];
+
+        const namaHari = HARI[tgl.getDay()];
+        const tglStr = `${namaHari}, ${d} ${BULAN[m - 1]} ${y}`;
+
+        // Build prev 3 days (oldest first)
+        let prevHTML = "";
+        for (let i = 3; i >= 1; i--) {
+          const prev = new Date(tgl);
+          prev.setDate(prev.getDate() - i);
+          const ps = getStep(prev);
+          const pi = STEPS[ps];
+          prevHTML += `
+        <div class="next-item prev-item ${pi.cls}">
+          <div class="next-date-col">
+            <div class="next-date">${formatTgl(prev)}</div>
+            <div class="next-hari">${HARI[prev.getDay()]}</div>
+          </div>
+          <div class="next-dot"></div>
+          <div class="next-shift-name">${pi.label}</div>
+          <div class="next-icon">${pi.icon}</div>
+        </div>
+      `;
+        }
+
+        // Build next 3 days
+        let nextHTML = "";
+        for (let i = 1; i <= 3; i++) {
+          const next = new Date(tgl);
+          next.setDate(next.getDate() + i);
+          const ns = getStep(next);
+          const ni = STEPS[ns];
+          nextHTML += `
+        <div class="next-item ${ni.cls}">
+          <div class="next-date-col">
+            <div class="next-date">${formatTgl(next)}</div>
+            <div class="next-hari">${HARI[next.getDay()]}</div>
+          </div>
+          <div class="next-dot"></div>
+          <div class="next-shift-name">${ni.label}</div>
+          <div class="next-icon">${ni.icon}</div>
+        </div>
+      `;
+        }
+
+        // Render
+        const area = document.getElementById("resultArea");
+        area.innerHTML = `
+      <div style="width:100%">
+        <div class="next-label">3 Hari Sebelumnya</div>
+        <div class="next-days">${prevHTML}</div>
+      </div>
+      <div class="result-card ${info.cls} show">
+        <div class="result-date">${tglStr}</div>
+        <div class="result-shift">${info.icon} ${info.label}</div>
+        <div class="shift-tags">
+          ${info.tags.map((t) => `<span class="tag">${t}</span>`).join("")}
+        </div>
+      </div>
+      <div style="width:100%">
+        <div class="next-label">3 Hari Berikutnya</div>
+        <div class="next-days">${nextHTML}</div>
+      </div>
+    `;
+
+        // Update cycle dots
+        for (let i = 0; i < 4; i++) {
+          const dot = document.getElementById("dot" + i);
+          dot.className = "cycle-dot";
+          if (i === step) dot.classList.add(info.dotCls);
+        }
+        document.getElementById("cycleStep").textContent = `Step ${step + 1}/4`;
+      }
+
+      // Set default ke hari ini
+      const today = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      document.getElementById("tgl").value =
+        `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      cekJadwal();
+    </script>
+  </body>
+</html>
