@@ -1,6 +1,6 @@
 // Service Worker E-LAPOR
 // Naikkan angka versi setiap kali ada perubahan file agar cache diperbarui.
-const CACHE_VERSION = "v1";
+const CACHE_VERSION = "v2";
 const CACHE_NAME = "e-lapor-" + CACHE_VERSION;
 
 const PRECACHE = [
@@ -127,6 +127,22 @@ self.addEventListener("fetch", (event) => {
             .match(req, { ignoreSearch: true })
             .then((hit) => hit || caches.match("./index.html"))
         )
+    );
+    return;
+  }
+
+  // Data Google Sheets: utamakan jaringan agar data selalu terbaru, cache hanya untuk offline.
+  if (url.hostname === "docs.google.com") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && (res.ok || res.type === "opaque")) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req))
     );
     return;
   }
