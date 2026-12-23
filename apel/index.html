@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Apel Blok Hunian</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 20px;
+        font-family: system-ui, Arial, sans-serif;
+        background: #fff;
+        color: #000;
+        text-align: center;
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        border: 0;
+        border-radius: 12px;
+        padding: 10px 16px;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      input[type="text"] {
+        width: 100%;
+        padding: 10px;
+        margin: 6px 0;
+        border: 1px solid #bbb;
+        border-radius: 8px;
+      }
+      .menu {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 10px;
+      }
+      .menu button {
+        height: 80px;
+        font-size: 24px;
+        padding: 0;
+      }
+      @media (min-width: 640px) {
+        .menu {
+          grid-template-columns: repeat(5, 1fr);
+        }
+      }
+      .info {
+        background: #0dcaf0;
+      }
+      .primary {
+        background: #0d6efd;
+        color: #fff;
+      }
+      .success {
+        background: #198754;
+        color: #fff;
+      }
+      .warning {
+        background: #ffc107;
+      }
+      .danger {
+        background: #dc3545;
+        color: #fff;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        margin-bottom: 12px;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 10px;
+      }
+      th:last-child,
+      td:last-child {
+        width: 60px;
+        text-align: center;
+      }
+      tbody tr:nth-child(odd) {
+        background: #f5f5f5;
+      }
+      tbody tr {
+        cursor: pointer;
+      }
+      input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+      }
+      .lebar {
+        width: 100%;
+      }
+      .navigasi {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 12px;
+      }
+      .atas {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      #pesan {
+        min-height: 24px;
+        margin: 10px 0;
+        font-weight: 600;
+      }
+      #pesan.galat {
+        color: #b00020;
+      }
+      #pesan.sukses {
+        color: #146c43;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="pesan" role="status"></div>
+
+      <section id="beranda">
+        <h2>Apel Blok Hunian</h2>
+        <div class="menu" id="menuBlok"></div>
+      </section>
+
+      <section id="blok" hidden>
+        <div class="atas">
+          <button class="info" data-ke="beranda">&larr; Semua Blok</button>
+        </div>
+        <h2 id="judulBlok"></h2>
+        <div class="menu" id="menuKamar"></div>
+      </section>
+
+      <section id="kamar" hidden>
+        <div class="atas">
+          <button class="info" data-ke="beranda">&larr; Semua Blok</button>
+          <button id="muatUlang">Muat ulang</button>
+        </div>
+        <h1 id="judulKamar"></h1>
+        <p id="jumlah"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>NAMA</th>
+              <th>SELECT</th>
+            </tr>
+          </thead>
+          <tbody id="daftar"></tbody>
+        </table>
+        <input type="text" id="rupam" placeholder="Rupam (opsional)" />
+        <button class="danger lebar" id="tambah">Tambah</button>
+        <div class="navigasi">
+          <button class="primary" id="sebelum"></button>
+          <button class="primary" id="berikut"></button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // GANTI dengan URL Web App dari Apps Script (diakhiri /exec)
+      const API_URL =
+        "https://script.google.com/macros/s/AKfycbw6OHewDxmMqeqk9mVXsacW6l7mGN92YkRjtkZQjG8Vf3aKfN__h_p62ibfJ6bGxs13ew/exec";
+      // Harus sama persis dengan KUNCI di Code.gs
+      const KUNCI = "zzHrvhttMgprwkpjQsRF5lJOcA6-O7pG";
+
+      // Jumlah kamar per blok
+      const BLOK = {
+        A: [5, "info"],
+        B: [15, "primary"],
+        C: [14, "success"],
+        D: [15, "warning"],
+        E: [14, "danger"],
+        F: [8, "success"],
+      };
+      const SEMUA_KAMAR = Object.entries(BLOK).flatMap(([b, [n]]) =>
+        Array.from({ length: n }, (_, i) => `${b}.${i + 1}`),
+      );
+
+      const $ = (id) => document.getElementById(id);
+      let data = null,
+        posisi = 0,
+        sibuk = false;
+
+      function pesan(teks, jenis = "") {
+        $("pesan").textContent = teks;
+        $("pesan").className = jenis;
+      }
+
+      function tampil(id) {
+        ["beranda", "blok", "kamar"].forEach((s) => ($(s).hidden = s !== id));
+      }
+
+      async function panggil(aksi, isi = {}) {
+        if (!API_URL.startsWith("https://"))
+          throw new Error("API_URL di apel.html belum diisi.");
+        // text/plain supaya tidak terkena preflight CORS
+        let res;
+        try {
+          res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ ...isi, aksi, kunci: KUNCI }),
+          });
+        } catch (e) {
+          throw new Error(
+            "Tidak bisa terhubung ke Apps Script. Cek internet dan pengaturan deployment (akses: Siapa saja)." +
+              (aksi === "tambah"
+                ? ' Periksa sheet "data point" sebelum mencoba lagi.'
+                : ""),
+          );
+        }
+        if (!res.ok) throw new Error("Server menjawab " + res.status);
+        const hasil = await res.json();
+        if (!hasil.ok) throw new Error(hasil.pesan);
+        return hasil;
+      }
+
+      async function muat() {
+        data = (await panggil("muat")).data;
+      }
+
+      // "04/07/2025" -> 20250704, untuk mengurutkan penghuni terbaru di atas
+      const urutan = (t) => Number(t.split("/").reverse().join("")) || 0;
+
+      function tombol(teks, kelas, klik) {
+        const b = document.createElement("button");
+        b.textContent = teks;
+        b.className = kelas;
+        b.onclick = klik;
+        return b;
+      }
+
+      function bukaBlok(huruf) {
+        if (!data) return muatAwal(() => bukaBlok(huruf)); // data belum ada: coba muat lagi
+        const [n, warna] = BLOK[huruf];
+        $("judulBlok").textContent = "Blok " + huruf;
+        $("menuKamar").replaceChildren(
+          ...Array.from({ length: n }, (_, i) => {
+            const k = `${huruf}.${i + 1}`;
+            return tombol(k, warna, () => bukaKamar(k));
+          }),
+        );
+        tampil("blok");
+      }
+
+      function bukaKamar(k) {
+        posisi = SEMUA_KAMAR.indexOf(k);
+        const penghuni = data
+          .filter((d) => d.lokasi === k)
+          .sort((a, b) => urutan(b.masuk) - urutan(a.masuk));
+
+        $("judulKamar").textContent = "Blok " + k;
+        $("jumlah").textContent = `Jumlah ${penghuni.length} Orang`;
+        $("daftar").replaceChildren(
+          ...penghuni.map((d) => {
+            const tr = document.createElement("tr");
+            const nama = document.createElement("td");
+            const sel = document.createElement("td");
+            const cek = document.createElement("input");
+            cek.type = "checkbox";
+            cek.value = d.nama;
+            nama.textContent = d.nama;
+            sel.append(cek);
+            tr.append(nama, sel);
+            tr.onclick = (e) => {
+              if (e.target !== cek && !sibuk) cek.checked = !cek.checked;
+            };
+            return tr;
+          }),
+        );
+
+        const sebelum = SEMUA_KAMAR[posisi - 1],
+          berikut = SEMUA_KAMAR[posisi + 1];
+        $("sebelum").hidden = false;
+        $("berikut").hidden = false;
+        $("sebelum").style.visibility = sebelum ? "visible" : "hidden";
+        $("berikut").style.visibility = berikut ? "visible" : "hidden";
+        $("sebelum").textContent = "< " + (sebelum || "");
+        $("berikut").textContent = (berikut || "") + " >";
+        tampil("kamar");
+        window.scrollTo(0, 0);
+      }
+
+      // Kunci semua tombol selama menyimpan, agar tidak terkirim dua kali
+      function setSibuk(ya) {
+        sibuk = ya;
+        document
+          .querySelectorAll("button, input")
+          .forEach((el) => (el.disabled = ya));
+      }
+
+      async function jalankan(teks, kerja) {
+        setSibuk(true);
+        pesan(teks);
+        try {
+          await kerja();
+        } catch (e) {
+          pesan(e.message, "galat");
+        } finally {
+          setSibuk(false);
+        }
+      }
+
+      $("tambah").onclick = () => {
+        const nama = [
+          ...document.querySelectorAll("#daftar input:checked"),
+        ].map((c) => c.value);
+        if (!nama.length) return pesan("Centang minimal satu nama.", "galat");
+        const kamar = SEMUA_KAMAR[posisi];
+        jalankan("Menyimpan...", async () => {
+          const rupam = $("rupam").value.trim();
+          const hasil = await panggil("tambah", { kamar, rupam, nama });
+          // Setelah tersimpan, lanjut ke kamar berikutnya (seperti versi Laravel)
+          bukaKamar(SEMUA_KAMAR[posisi + 1] || kamar);
+          pesan(
+            `${hasil.jumlah} data dari ${kamar} berhasil ditambahkan!`,
+            "sukses",
+          );
+        });
+      };
+
+      $("muatUlang").onclick = () =>
+        jalankan("Memuat data...", async () => {
+          await muat();
+          bukaKamar(SEMUA_KAMAR[posisi]);
+          pesan("Data diperbarui.", "sukses");
+        });
+
+      $("sebelum").onclick = () => {
+        pesan("");
+        bukaKamar(SEMUA_KAMAR[posisi - 1]);
+      };
+      $("berikut").onclick = () => {
+        pesan("");
+        bukaKamar(SEMUA_KAMAR[posisi + 1]);
+      };
+      document.querySelectorAll("[data-ke=beranda]").forEach(
+        (b) =>
+          (b.onclick = () => {
+            pesan("");
+            tampil("beranda");
+          }),
+      );
+
+      $("menuBlok").replaceChildren(
+        ...Object.entries(BLOK).map(([huruf, [, warna]]) =>
+          tombol("Blok " + huruf, warna, () => {
+            pesan("");
+            bukaBlok(huruf);
+          }),
+        ),
+      );
+
+      // Data langsung dimuat saat halaman dibuka
+      function muatAwal(lanjut) {
+        jalankan("Memuat data...", async () => {
+          await muat();
+          pesan("");
+          if (lanjut) lanjut();
+        });
+      }
+      muatAwal();
+    </script>
+  </body>
+</html>
